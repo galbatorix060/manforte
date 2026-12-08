@@ -1,0 +1,200 @@
+
+/* ---------- Neve in alto ---------- */
+
+.neve {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 32vh;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1025; /* sopra la navbar (1020), sotto popup (1050) e preloader (9999) */
+}
+
+.fiocco {
+  position: absolute;
+  top: -14px;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-name: natale-neve-dx;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.fiocco-punto {
+  border-radius: 50%;
+  background-color: #fff;
+}
+
+.fiocco-stella {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2V22M3.34 7L20.66 17M3.34 17L20.66 7M10.07 3.7L12 6L13.93 3.7M10.07 20.3L12 18L13.93 20.3M18.23 6.18L17.2 9L20.15 9.52M18.23 17.82L17.2 15L20.15 14.48M5.77 17.82L6.8 15L3.85 14.48M5.77 6.18L6.8 9L3.85 9.52'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.fiocco.verso-sinistra {
+  animation-name: natale-neve-sx;
+}
+
+@keyframes natale-neve-dx {
+  0%   { transform: translate3d(0, 0, 0);       opacity: 0; }
+  12%  { opacity: .9; }
+  50%  { transform: translate3d(16px, 16vh, 0); }
+  65%  { opacity: .75; }
+  100% { transform: translate3d(6px, 32vh, 0);  opacity: 0; }
+}
+
+@keyframes natale-neve-sx {
+  0%   { transform: translate3d(0, 0, 0);        opacity: 0; }
+  12%  { opacity: .9; }
+  50%  { transform: translate3d(-16px, 16vh, 0); }
+  65%  { opacity: .75; }
+  100% { transform: translate3d(-6px, 32vh, 0);  opacity: 0; }
+}
+
+
+/* ---------- Lucine sotto la navbar ---------- */
+
+.navbar::before,
+.navbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px; /* centrate sul bordo giallo della navbar */
+  height: 8px;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 56px 8px;
+  will-change: opacity;
+  animation: natale-luci 1.8s ease-in-out infinite alternate;
+}
+
+.navbar::before {
+  background-image:
+    radial-gradient(circle at 7px 4px, #ff4d4d 0 2.6px, transparent 3.2px),
+    radial-gradient(circle at 35px 4px, #3ddc84 0 2.6px, transparent 3.2px);
+}
+
+.navbar::after {
+  background-image:
+    radial-gradient(circle at 21px 4px, #fff7b0 0 2.6px, transparent 3.2px),
+    radial-gradient(circle at 49px 4px, #ffffff 0 2.6px, transparent 3.2px);
+  animation-delay: -1.8s; /* si accende quando l'altra fila si spegne */
+}
+
+@keyframes natale-luci {
+  from { opacity: .35; }
+  to   { opacity: 1; }
+}
+
+
+/* ---------- Cappellino di Babbo Natale sul logo ---------- */
+
+.navbar-brand {
+  position: relative;
+}
+
+.navbar-brand::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: -8px;
+  width: 26px;
+  height: 21px;
+  pointer-events: none;
+  transform: rotate(-18deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32'%3E%3Cpath d='M6 25C9 13 17 5 28 5C33 5 36 8 37 13C34 11 30 11 28 13C29 17 31 21 32 25Z' fill='rgb(214,40,40)'/%3E%3Crect x='3' y='22' width='32' height='8' rx='4' fill='white'/%3E%3Ccircle cx='37' cy='14' r='3.5' fill='white'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+
+/* ---------- Preloader: fiocco di neve al centro dello spinner ---------- */
+
+.preloader .spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preloader .spinner::after {
+  content: "";
+  width: 55%;
+  height: 55%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2V22M3.34 7L20.66 17M3.34 17L20.66 7M10.07 3.7L12 6L13.93 3.7M10.07 20.3L12 18L13.93 20.3M18.23 6.18L17.2 9L20.15 9.52M18.23 17.82L17.2 15L20.15 14.48M5.77 17.82L6.8 15L3.85 14.48M5.77 6.18L6.8 9L3.85 9.52'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+
+/* ---------- Popup di auguri ---------- */
+
+#eventiModal .modal-content {
+  overflow: hidden; /* la striscia segue gli angoli arrotondati */
+  border: 1px solid rgba(245, 236, 73, .45);
+}
+
+#eventiModal .modal-content::before {
+  content: "";
+  display: block;
+  height: 6px;
+  background: repeating-linear-gradient(-45deg,
+    #c62828 0 10px,
+    #ffffff 10px 20px,
+    #2e7d32 20px 30px,
+    #ffffff 30px 40px);
+}
+
+
+/* ---------- Scritta "Buone Feste" nella home ---------- */
+
+.natale-auguri {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .3rem 1rem;
+  border-radius: 999px;
+  background-color: rgba(160, 20, 20, .85);
+  border: 1px solid rgba(255, 255, 255, .35);
+  color: #fff;
+  font-weight: 600;
+  font-size: .95rem;
+  letter-spacing: .06em;
+  text-shadow: none;
+}
+
+.natale-auguri::before,
+.natale-auguri::after {
+  content: "";
+  width: .85em;
+  height: .85em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2V22M3.34 7L20.66 17M3.34 17L20.66 7M10.07 3.7L12 6L13.93 3.7M10.07 20.3L12 18L13.93 20.3M18.23 6.18L17.2 9L20.15 9.52M18.23 17.82L17.2 15L20.15 14.48M5.77 17.82L6.8 15L3.85 14.48M5.77 6.18L6.8 9L3.85 9.52'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+@media (max-width: 576px) {
+  .natale-auguri {
+    font-size: .8rem;
+    padding: .25rem .8rem;
+  }
+}
+
+
+/* ---------- Accessibilità e stampa ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .neve {
+    display: none;
+  }
+  .navbar::before,
+  .navbar::after {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+@media print {
+  .neve,
+  .navbar::before,
+  .navbar::after,
+  .navbar-brand::before {
+    display: none;
+  }
+}

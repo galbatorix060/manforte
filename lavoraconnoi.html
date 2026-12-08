@@ -115,6 +115,15 @@
             border-color: rgb(245, 236, 73) !important;
             color: #000 !important;
         }
+        /* Campo anti-spam: invisibile alle persone, compilato solo dai bot */
+        .campo-trappola {
+            position: absolute !important;
+            left: -10000px !important;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+        }
+
         .btn-yellow:hover,
         .btn-yellow:focus,
         .btn-yellow:active,
@@ -242,9 +251,11 @@
             <div class="card bg-dark bg-opacity-75 text-white shadow-lg" style="backdrop-filter: blur(10px); max-width: 600px; width: 100%;">
                 <div class="card-body">
                     <!-- form.html -->
-                    <form action="sendmail.php" method="post" enctype="multipart/form-data" class="text-white">
+                    <form id="formCandidatura" action="sendmail.php" method="post" enctype="multipart/form-data" class="text-white">
                         <h2 class="card-title text-yellow mb-4">Lavora con noi</h2>
                         <p class="card-text">Compila il form sottostante con le tue informazioni. Questi dati saranno utilizzati per inviare la tua candidatura e lavorare da Manforte Pizzeria!</p>
+
+                        <div id="erroreForm" class="alert alert-danger d-none" role="alert"></div>
 
                         <div class="mb-3">
                             <label for="nomeCognome" class="form-label">Nome e Cognome</label>
@@ -278,9 +289,14 @@
                         </div>
                         <div class="mb-3 form-check">
                             <input type="checkbox" class="form-check-input" id="privacy" name="privacy" required>
-                            <label class="form-check-label" for="privacy">Accetto le condizioni sulla privacy</label>
+                            <label class="form-check-label" for="privacy">Accetto le <a href="privacyPolicy.html" target="_blank" rel="noopener" class="text-yellow">condizioni sulla privacy</a></label>
                         </div>
-                        <button type="submit" class="btn btn-yellow text-dark"><i class="bi bi-envelope-fill"> </i> Invia candidatura</button>
+                        <!-- Anti-spam: lasciare vuoto (nascosto alle persone) -->
+                        <div class="campo-trappola" aria-hidden="true">
+                            <label for="sito_web">Sito web</label>
+                            <input type="text" id="sito_web" name="sito_web" tabindex="-1" autocomplete="off">
+                        </div>
+                        <button type="submit" id="btnInvia" class="btn btn-yellow text-dark"><i class="bi bi-envelope-fill"> </i> Invia candidatura</button>
                     </form>
 
             </div>
@@ -291,6 +307,64 @@
         integrity="sha384-j1CDi7MgGQ12Z7Qab0qlWQ/Qqz24Gc6BM0thvEMVjHnfYGF0rmFCozFSxQBxwHKO"
         crossorigin="anonymous"></script>
 <script>
+    // ——— Form candidatura: messaggi d'errore, controllo file, invio ———
+    (function () {
+        // Deve coincidere con 'max_file_mb' in includes/config.php
+        const MAX_FILE_MB = 5;
+
+        const form = document.getElementById('formCandidatura');
+        const boxErrore = document.getElementById('erroreForm');
+        const btnInvia = document.getElementById('btnInvia');
+        const testoPulsante = btnInvia.innerHTML;
+
+        // Messaggi mostrati quando sendmail.php rimanda qui con ?errore=codice
+        const MESSAGGI = {
+            campi: 'Alcuni campi non sono compilati correttamente. Controlla i dati e riprova.',
+            email: "L'indirizzo email inserito non è valido.",
+            telefono: 'Il numero di telefono inserito non è valido.',
+            file_tipo: 'Formato del file non accettato. Foto: JPG, PNG, WEBP o HEIC. Curriculum: PDF, DOC o DOCX.',
+            dimensione: 'Uno dei file è troppo grande: ogni file può pesare al massimo ' + MAX_FILE_MB + ' MB.',
+            invio: "Si è verificato un problema durante l'invio. Riprova più tardi oppure scrivi a lavoro@manforte.eu."
+        };
+
+        const parametri = new URLSearchParams(window.location.search);
+        const codice = parametri.get('errore');
+        if (codice && Object.prototype.hasOwnProperty.call(MESSAGGI, codice)) {
+            boxErrore.textContent = MESSAGGI[codice];
+            boxErrore.classList.remove('d-none');
+        }
+        if (codice) {
+            // Pulisce l'indirizzo, così ricaricando la pagina il messaggio non ricompare
+            history.replaceState(null, '', window.location.pathname + window.location.hash);
+        }
+
+        // Blocca subito i file troppo grandi, senza perdere i dati già inseriti
+        ['foto', 'curriculum'].forEach(function (id) {
+            const input = document.getElementById(id);
+            input.addEventListener('change', function () {
+                const file = input.files[0];
+                if (file && file.size > MAX_FILE_MB * 1024 * 1024) {
+                    input.setCustomValidity('Il file è troppo grande: massimo ' + MAX_FILE_MB + ' MB.');
+                    input.reportValidity();
+                } else {
+                    input.setCustomValidity('');
+                }
+            });
+        });
+
+        // Evita invii doppi mentre la candidatura viene spedita
+        form.addEventListener('submit', function () {
+            btnInvia.disabled = true;
+            btnInvia.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Invio in corso…';
+        });
+
+        // Se si torna a questa pagina col tasto "Indietro", riattiva il pulsante
+        window.addEventListener('pageshow', function () {
+            btnInvia.disabled = false;
+            btnInvia.innerHTML = testoPulsante;
+        });
+    })();
+
     const PRELOADER_STARTED_AT = Date.now();
     window.addEventListener('load', function() {
         const preloader = document.getElementById('preloader');

@@ -780,9 +780,7 @@
                   id="mc-embedded-subscribe-form"
                   name="mc-embedded-subscribe-form"
                   class="d-flex flex-column flex-md-row justify-content-center align-items-center gap-3 mb-3"
-                  style="max-width: 500px; margin: 0 auto;"
-                  target="mc_hidden_iframe"
-                  novalidate>
+                  style="max-width: 500px; margin: 0 auto;">
 
                 <input type="text"
                       class="form-control"
@@ -804,6 +802,8 @@
                       name="b_06e274efb4732aeb4508017e8_c5f351c255"
                       tabindex="-1"
                       value=""
+                      autocomplete="off"
+                      aria-hidden="true"
                       style="display: none;">
 
                 <button type="submit"
@@ -814,11 +814,8 @@
                   Iscriviti
                 </button>
               </form>
-<!-- Newsletter: submit senza redirect -->
-<iframe name="mc_hidden_iframe" id="mc_hidden_iframe" style="display:none;"></iframe>
-<div id="newsletterMsg" class="small mt-2" style="display:none; color: white;">
-  Grazie! Controlla la tua email per confermare l’iscrizione.
-</div>
+<!-- Newsletter: esito dell'iscrizione (scritto dallo script in fondo alla pagina) -->
+<div id="newsletterMsg" class="small mt-2" role="status" aria-live="polite" style="display:none; color: white;"></div>
 
 
 <h3 class="text-yellow mt-5 mb-4 fw-bold" style="font-family: 'Oswald', sans-serif;">Seguici sui nostri social ufficiali:</h3>
@@ -1011,36 +1008,92 @@
         });
     </script>
 <script>
+  // ——— Newsletter Mailchimp: iscrizione senza cambiare pagina, con l'esito reale ———
+  // Si usa l'indirizzo "post-json" di Mailchimp (JSONP), l'unico che permette
+  // di leggere la risposta da un altro sito. Se JavaScript non è attivo, il form
+  // funziona comunque e porta alla pagina di conferma di Mailchimp.
   (function () {
     const form = document.getElementById('mc-embedded-subscribe-form');
-    const iframe = document.getElementById('mc_hidden_iframe');
     const msg = document.getElementById('newsletterMsg');
-    if (!form || !iframe || !msg) return;
+    const btn = document.getElementById('mc-embedded-subscribe');
+    if (!form || !msg || !btn) return;
 
-    let submitted = false;
+    const testoPulsante = btn.innerHTML;
+    const urlJson = form.action.replace('/subscribe/post?', '/subscribe/post-json?');
 
-    // Quando invii il form: non cambia pagina, invia dentro l'iframe
-    form.addEventListener('submit', function () {
-      submitted = true;
-      msg.style.display = 'none';
-      // Se vuoi, puoi mostrare un messaggio “invio…” qui.
-    });
-
-    // Quando l'iframe ha finito di caricare (risposta Mailchimp)
-    iframe.addEventListener('load', function () {
-      if (!submitted) return;
-      submitted = false;
-
-      // Non possiamo leggere la risposta (cross-domain), quindi mostriamo un messaggio generico.
+    function mostra(testo, ok) {
+      msg.textContent = testo;
+      msg.style.color = ok ? 'white' : '#ffb3b3';
       msg.style.display = 'block';
+    }
 
-      // Reset campi
-      try { form.reset(); } catch (e) {}
+    // Mailchimp risponde in inglese (o nella lingua dell'account): traduciamo i casi principali
+    function messaggioErrore(testo) {
+      const t = (testo || '').toLowerCase();
+      if (t.includes('already subscribed') || t.includes('già iscritt')) {
+        return 'Questo indirizzo è già iscritto alla newsletter.';
+      }
+      if (t.includes('too many') || t.includes('recent') || t.includes('troppi')) {
+        return 'Troppi tentativi con questo indirizzo: riprova tra qualche minuto.';
+      }
+      if (t.includes('email')) {
+        return "L'indirizzo email non sembra valido. Controllalo e riprova.";
+      }
+      return "Non è stato possibile completare l'iscrizione. Riprova più tardi.";
+    }
 
-      // Nascondi dopo un po'
-      setTimeout(() => {
-        msg.style.display = 'none';
-      }, 8000);
+    form.addEventListener('submit', function (e) {
+      // Arriva qui solo se nome ed email sono compilati correttamente (controllo del browser)
+      e.preventDefault();
+      msg.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Invio…';
+
+      const nomeCallback = 'mcRisposta_' + Date.now();
+      const script = document.createElement('script');
+      let concluso = false;
+      let timer;
+
+      function concludi() {
+        concluso = true;
+        clearTimeout(timer);
+        // Funzione vuota invece di cancellarla: una risposta in ritardo non deve dare errori
+        window[nomeCallback] = function () {};
+        script.remove();
+        btn.disabled = false;
+        btn.innerHTML = testoPulsante;
+      }
+
+      function erroreRete() {
+        if (concluso) return;
+        concludi();
+        mostra("Non è stato possibile completare l'iscrizione. Controlla la connessione e riprova.", false);
+      }
+
+      window[nomeCallback] = function (risposta) {
+        if (concluso) return;
+        concludi();
+        if (risposta && risposta.result === 'success') {
+          mostra('Grazie! Controlla la tua email per confermare l’iscrizione.', true);
+          form.reset();
+        } else {
+          mostra(messaggioErrore(risposta && risposta.msg), false);
+        }
+      };
+
+      const parametri = new URLSearchParams(new FormData(form));
+      parametri.set('c', nomeCallback);
+      script.src = urlJson + '&' + parametri.toString();
+      script.onerror = erroreRete;
+      // La risposta è arrivata ma non ha richiamato la funzione: con alcuni rifiuti
+      // (indirizzo non accettato, troppi tentativi) Mailchimp invia un testo non leggibile.
+      script.onload = function () {
+        if (concluso) return;
+        concludi();
+        mostra("Non è stato possibile iscrivere questo indirizzo. Controlla l'email oppure riprova tra qualche minuto.", false);
+      };
+      timer = setTimeout(erroreRete, 15000);
+      document.body.appendChild(script);
     });
   })();
 </script>
